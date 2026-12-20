@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChemLab Helper — 범용 화학실험 가이드 · 계산기 · 일반화학실험 2</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            navy: { 900: '#0F2942', 800: '#1B365D', 700: '#264B7A' },
+            lab: { 50: '#F0FDFA', 100: '#CCFBF1', 600: '#0D9488', 700: '#0F766E' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background-color: #F4F7FA; color: #1E293B; -webkit-font-smoothing: antialiased; }
+    .nav-pill[aria-selected="true"] { background-color: #0F2942; color: #FFFFFF; border-color: #0F2942; box-shadow: 0 2px 6px rgba(15,41,66,0.18); }
+    .nav-pill[aria-selected="false"] { background-color: #FFFFFF; color: #475569; border-color: #E2E8F0; }
+    .nav-pill[aria-selected="false"]:hover { background-color: #E2E8F0; color: #0F2942; }
+    .sub-pill[aria-pressed="true"] { background-color: #0D9488; color: #FFFFFF; border-color: #0D9488; }
+    .sub-pill[aria-pressed="false"] { background-color: #FFFFFF; color: #475569; border-color: #CBD5E1; }
+    .sub-pill[aria-pressed="false"]:hover { border-color: #0D9488; color: #0F766E; }
+    .num-input:focus { outline: none; border-color: #0D9488; box-shadow: 0 0 0 3px rgba(13,148,136,0.15); }
+    .fade-in { animation: fadeIn 0.16s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-navy-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <button type="button" id="logoHomeBtn" class="flex items-center gap-2.5 text-left cursor-pointer">
+        <div class="w-9 h-9 rounded-lg bg-lab-600 flex items-center justify-center shrink-0">
+          <i data-lucide="flask-conical" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">ChemLab Helper</h1>
+          <p class="text-xs text-slate-300">공통 화학실험 가이드(SOP) · 범용 계산·안전 · 세부 실험실(6종)</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2 bg-navy-800/90 border border-slate-600/50 rounded-lg px-2.5 py-1.5 text-xs">
+        <label for="sigFigsSelect" class="text-slate-300 font-medium whitespace-nowrap">유효숫자:</label>
+        <select id="sigFigsSelect" class="bg-navy-900 text-white font-mono text-xs rounded px-2 py-1 border border-slate-600 focus:outline-none cursor-pointer">
+          <option value="auto">자동 (최대 4)</option>
+          <option value="2">2자리</option>
+          <option value="3" selected>3자리 (권장)</option>
+          <option value="4">4자리</option>
+          <option value="5">5자리</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl w-full mx-auto px-4 py-5 flex-1 space-y-5">
+
+    <!-- Clean 4-Tab Main Navigation -->
+    <nav aria-label="메인 메뉴" class="flex flex-wrap gap-2">
+      <button type="button" class="nav-pill px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 cursor-pointer" aria-selected="true" data-tab="home">
+        <i data-lucide="home" class="w-4 h-4"></i><span>홈</span>
+      </button>
+      <button type="button" class="nav-pill px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 cursor-pointer" aria-selected="false" data-tab="sop">
+        <i data-lucide="book-open-check" class="w-4 h-4"></i><span>공통 실험 가이드</span>
+      </button>
+      <button type="button" class="nav-pill px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 cursor-pointer" aria-selected="false" data-tab="tools">
+        <i data-lucide="calculator" class="w-4 h-4"></i><span>범용 계산·안전</span>
+      </button>
+      <button type="button" class="nav-pill px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 cursor-pointer" aria-selected="false" data-tab="labs">
+        <i data-lucide="flask-round" class="w-4 h-4"></i><span>세부 실험 (6종)</span>
+      </button>
+    </nav>
+
+    <!-- =========================================================
+         TAB 0: HOME
+    ========================================================== -->
+    <section id="panel-home" class="tab-panel fade-in space-y-5">
+      <div class="bg-gradient-to-r from-navy-900 to-navy-700 text-white rounded-2xl p-6 shadow-sm">
+        <span class="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-lab-600/30 text-teal-200 border border-teal-400/30 mb-2">화학·화공 실험 범용 플랫폼</span>
+        <h2 class="text-xl sm:text-2xl font-bold">모든 화학실험을 돕는 절차 가이드 & 계산기</h2>
+        <p class="text-xs sm:text-sm text-slate-200 mt-1.5 max-w-3xl leading-relaxed">
+          용액 제조·희석·칭량·적정·감압 여과·기기 보정처럼 <strong>어떤 화학실험에서나 반복되는 공통 절차(SOP)</strong>와 <strong>범용 계산기</strong>를 중심에 두고, 일반화학실험 2의 6개 세부 실험은 하나의 목차 안에 깔끔하게 묶었습니다.
+        </p>
+      </div>
+
+      <!-- 3 Main Pillars -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <button type="button" class="hub-card text-left bg-white hover:border-lab-600 rounded-2xl border border-slate-200 p-5 shadow-sm transition space-y-2.5 cursor-pointer" data-goto="sop">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">모든 실험 공통</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <h3 class="text-base font-bold text-navy-900">공통 실험 가이드 (SOP)</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">부피플라스크 용액 제조, 강산 안전 희석(AAA), 정밀 칭량·피펫, 적정, 감압 여과, UV-Vis·pH 보정까지 단계별 체크리스트로 안내합니다.</p>
+        </button>
+
+        <button type="button" class="hub-card text-left bg-white hover:border-lab-600 rounded-2xl border border-slate-200 p-5 shadow-sm transition space-y-2.5 cursor-pointer" data-goto="tools">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800">범용 도구</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <h3 class="text-base font-bold text-navy-900">범용 계산 · 단위 · 안전</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">용액 제조·희석·wt%↔M, 범용 화학량론·수득률·반복측정 오차율, 화공 5대 단위 변환, 실험 전 6대 안전 점검을 어떤 실험에도 바로 씁니다.</p>
+        </button>
+
+        <button type="button" class="hub-card text-left bg-white hover:border-lab-600 rounded-2xl border border-slate-200 p-5 shadow-sm transition space-y-2.5 cursor-pointer" data-goto="labs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">일반화학실험 2</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <h3 class="text-base font-bold text-navy-900">세부 실험실 (6종 통합)</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">물의 성질, 흡수 분광법, 반응속도론, 산–염기 적정, 아스피린 합성, 갈바니 전지 6개 실험의 이론·전용 계산기·고찰 포인트를 선택해 사용합니다.</p>
+        </button>
+      </div>
+
+      <!-- Quick Jump into 6 Specific Labs -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-navy-900">세부 실험 바로가기 (일반화학실험 2)</h3>
+            <p class="text-xs text-slate-500">아래 실험을 선택하면 [세부 실험] 목차의 해당 실험으로 바로 이동합니다.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <button type="button" class="quick-lab-btn text-left p-3 rounded-xl border border-slate-200 hover:border-lab-600 hover:bg-lab-50/50 transition cursor-pointer" data-open-lab="spec">
+            <span class="text-[11px] font-bold text-sky-700">실험 1·2</span>
+            <p class="text-xs font-bold text-navy-900 mt-0.5">물 & 흡수 분광법</p>
+          </button>
+          <button type="button" class="quick-lab-btn text-left p-3 rounded-xl border border-slate-200 hover:border-lab-600 hover:bg-lab-50/50 transition cursor-pointer" data-open-lab="kinetics">
+            <span class="text-[11px] font-bold text-indigo-700">실험 3</span>
+            <p class="text-xs font-bold text-navy-900 mt-0.5">화학 반응속도론</p>
+          </button>
+          <button type="button" class="quick-lab-btn text-left p-3 rounded-xl border border-slate-200 hover:border-lab-600 hover:bg-lab-50/50 transition cursor-pointer" data-open-lab="titration">
+            <span class="text-[11px] font-bold text-emerald-700">실험 4</span>
+            <p class="text-xs font-bold text-navy-900 mt-0.5">산–염기 적정</p>
+          </button>
+          <button type="button" class="quick-lab-btn text-left p-3 rounded-xl border border-slate-200 hover:border-lab-600 hover:bg-lab-50/50 transition cursor-pointer" data-open-lab="aspirin">
+            <span class="text-[11px] font-bold text-amber-700">실험 5</span>
+            <p class="text-xs font-bold text-navy-900 mt-0.5">아스피린 합성·TLC</p>
+          </button>
+          <button type="button" class="quick-lab-btn text-left p-3 rounded-xl border border-slate-200 hover:border-lab-600 hover:bg-lab-50/50 transition cursor-pointer" data-open-lab="galvanic">
+            <span class="text-[11px] font-bold text-rose-700">실험 6</span>
+            <p class="text-xs font-bold text-navy-900 mt-0.5">갈바니 전지</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 1: 공통 실험 가이드 (Universal Lab SOPs)
+    ========================================================== -->
+    <section id="panel-sop" class="tab-panel hidden fade-in space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-navy-900">화학실험 공통 절차 가이드 (Standard Operating Procedures)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">대부분의 화학·화공 실험에 공통으로 등장하는 6대 핵심 조작을 단계별 체크리스트로 확인하세요.</p>
+          </div>
+          <div class="w-full sm:w-auto">
+            <label for="sopSelect" class="sr-only">공통 실험 과정 선택</label>
+            <select id="sopSelect" class="num-input w-full sm:w-64 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-navy-900 cursor-pointer">
+              <option value="solution">1. 표준 용액 제조 (부피플라스크)</option>
+              <option value="dilution">2. 원액 · 강산 안전 희석</option>
+              <option value="measure">3. 정밀 칭량 & 피펫 · 뷰렛 조작</option>
+              <option value="titration_sop">4. 적정 (Titration) 공통 절차</option>
+              <option value="filtration">5. 가열 · 교반 & 감압 여과 · 건조</option>
+              <option value="instrument">6. 분광기 · pH 미터 보정 & 폐액 처리</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5" id="sopPillBar">
+          <button type="button" class="sop-pill sub-pill px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="true" data-sop="solution">1. 용액 제조</button>
+          <button type="button" class="sop-pill sub-pill px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="false" data-sop="dilution">2. 원액·강산 희석</button>
+          <button type="button" class="sop-pill sub-pill px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="false" data-sop="measure">3. 칭량·피펫·뷰렛</button>
+          <button type="button" class="sop-pill sub-pill px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="false" data-sop="titration_sop">4. 적정 공통</button>
+          <button type="button" class="sop-pill sub-pill px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="false" data-sop="filtration">5. 가열·감압 여과</button>
+          <button type="button" class="sop-pill sub-pill px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="false" data-sop="instrument">6. 기기 보정·폐액</button>
+        </div>
+      </div>
+
+      <!-- Dynamic SOP Content Card -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <span id="sopBadge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 mb-1">공통 SOP</span>
+              <h3 id="sopTitle" class="text-base sm:text-lg font-bold text-navy-900">표준 용액 제조 (부피플라스크)</h3>
+              <p id="sopSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="sopProgressBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 / 6 단계</span>
+              <button type="button" id="sopResetBtn" class="text-xs text-slate-500 hover:text-navy-900 px-2 py-1 rounded hover:bg-slate-100 cursor-pointer">초기화</button>
+            </div>
+          </div>
+
+          <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+            <div id="sopProgressBar" class="bg-lab-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+
+          <div id="sopStepsList" class="space-y-2.5"></div>
+        </div>
+
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h4 class="text-sm font-bold text-navy-900">필수 초자 · 기구</h4>
+            <div id="sopGearList" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2 text-xs text-amber-950">
+            <h4 class="text-sm font-bold text-amber-900">오차 방지 & 핵심 주의사항</h4>
+            <ul id="sopTipsList" class="space-y-1.5 list-disc pl-4 leading-relaxed"></ul>
+          </div>
+
+          <div class="bg-navy-900 text-white rounded-2xl p-4 space-y-2.5">
+            <p class="text-xs text-slate-300">이 과정에 바로 연결되는 계산 도구</p>
+            <button type="button" id="sopShortcutBtn" class="w-full bg-lab-600 hover:bg-lab-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+              <span id="sopShortcutLabel">용액 제조 계산기로 이동</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 2: 범용 계산 · 단위 변환 · 실험 전 안전 체크
+    ========================================================== -->
+    <section id="panel-tools" class="tab-panel hidden fade-in space-y-4">
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="sub-pill px-3.5 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="true" data-tool-mode="solution">용액 제조 · 희석 · wt%↔M</button>
+        <button type="button" class="sub-pill px-3.5 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="false" data-tool-mode="universal">범용 수득률 · 오차 분석</button>
+        <button type="button" class="sub-pill px-3.5 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="false" data-tool-mode="unit">화공 5대 단위 변환</button>
+        <button type="button" class="sub-pill px-3.5 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="false" data-tool-mode="safety">실험 전 6대 안전 체크</button>
+      </div>
+
+      <!-- Tool A: Solution + Dilution + wt% -->
+      <div id="tool-solution" class="tool-subpanel grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 text-xs">
+          <h3 class="text-sm font-bold text-navy-900">몰농도 용액 제조 (m = M·V·MW)</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label for="mConc" class="block text-slate-600 mb-0.5">목표 M (mol/L)</label><input id="mConc" type="number" step="any" value="0.1" class="num-input w-full rounded border border-slate-300 px-2 py-1.5 font-mono" /></div>
+            <div><label for="mVol" class="block text-slate-600 mb-0.5">부피 (mL)</label><input id="mVol" type="number" step="any" value="250" class="num-input w-full rounded border border-slate-300 px-2 py-1.5 font-mono" /></div>
+            <div><label for="mMw" class="block text-slate-600 mb-0.5">분자량 (g/mol)</label><input id="mMw" type="number" step="any" value="58.44" class="num-input w-full rounded border border-slate-300 px-2 py-1.5 font-mono" /></div>
+            <div><label for="mPur" class="block text-slate-600 mb-0.5">순도 (%)</label><input id="mPur" type="number" step="any" value="100" class="num-input w-full rounded border border-slate-300 px-2 py-1.5 font-mono" /></div>
+          </div>
+          <div class="bg-navy-900 text-white rounded-xl p-3">
+            <p class="text-[11px] text-slate-300">필요 시약 질량</p>
+            <p id="mOut" class="text-xl font-bold font-mono text-teal-300 mt-0.5">1.46 g</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 text-xs">
+          <h3 class="text-sm font-bold text-navy-900">용액 희석 (M₁V₁ = M₂V₂)</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label for="dM1" class="block text-slate-600 mb-0.5">원액 M₁ (M)</label><input id="dM1" type="number" step="any" value="2.0" class="num-input w-full rounded border border-slate-300 px-2 py-1.5 font-mono" /></div>
+            <div><label for="dM2" class="block text-slate-600 mb-0.5">목표 M₂ (M)</label><input id="dM2" type="number" step="any" value="0.25" class="num-input w-full rounded border border-slate-300 px-2 py-1.5 font-mono" /></div>
+            <div class="col-span-2"><label for="dV2" class="block text-slate-600 mb-0.5">목표 부피 V₂ (mL)</label><input id="dV2" type="number" step="any" value="100" class="num-input w-full rounded border border-slate-300 px-2 py-1.5 font-mono" /></div>
+          </div>
+          <div class="bg-navy-900 text-white rounded-xl p-3">
+            <p class="text-[11px] text-slate-300">필요 원액 V₁ / 추가 용매</p>
+            <p id="dOut" class="text-lg font-bold font-mono text-teal-300 mt-0.5">12.5 mL / 87.5 mL</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 text-xs">
+          <h3 class="text-sm font-bold text-navy-900">질량%(wt%) → 몰농도(M)</h3>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label for="wPct" class="block text-slate-600 mb-0.5">wt%</label><input id="wPct" type="number" step="any" value="98" class="num-input w-full rounded border border-slate-300 px-2 py-1.5 font-mono" /></div>
+            <div><label for="wDen" class="block text-slate-600 mb-0.5">밀도 d</label><input id="wDen" type="number" step="any" value="1.84" class="num-input w-full rounded border border-slate-300 px-2 py-1.5 font-mono" /></div>
+            <div><label for="wMw" class="block text-slate-600 mb-0.5">MW</label><input id="wMw" type="number" step="any" value="98.08" class="num-input w-full rounded border border-slate-300 px-2 py-1.5 font-mono" /></div>
+          </div>
+          <div class="bg-navy-900 text-white rounded-xl p-3">
+            <p class="text-[11px] text-slate-300">환산 몰농도 (M = 10·w·d / MW)</p>
+            <p id="wOut" class="text-xl font-bold font-mono text-teal-300 mt-0.5">18.4 M</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tool B: Unit Converter -->
+      <div id="tool-unit" class="tool-subpanel hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="unit-cat-btn sub-pill px-3 py-1 rounded-full text-xs border cursor-pointer" aria-pressed="true" data-ucat="pressure">압력</button>
+          <button type="button" class="unit-cat-btn sub-pill px-3 py-1 rounded-full text-xs border cursor-pointer" aria-pressed="false" data-ucat="temperature">온도</button>
+          <button type="button" class="unit-cat-btn sub-pill px-3 py-1 rounded-full text-xs border cursor-pointer" aria-pressed="false" data-ucat="flow">유량</button>
+          <button type="button" class="unit-cat-btn sub-pill px-3 py-1 rounded-full text-xs border cursor-pointer" aria-pressed="false" data-ucat="energy">에너지</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+          <div class="md:col-span-5 space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <div><label for="uVal" class="block font-semibold text-slate-600 mb-1">입력값</label><input id="uVal" type="number" step="any" value="1" class="num-input w-full rounded-lg border border-slate-300 px-3 py-2 font-mono" /></div>
+              <div><label for="uFrom" class="block font-semibold text-slate-600 mb-1">단위</label><select id="uFrom" class="num-input w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono bg-slate-50"></select></div>
+            </div>
+            <div id="uErr" class="hidden text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+          </div>
+          <div class="md:col-span-7 overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead><tr class="border-b border-slate-200 text-slate-500 text-left"><th class="py-1.5 px-2">단위</th><th class="py-1.5 px-2">설명</th><th class="py-1.5 px-2 text-right">변환값 (클릭 복사)</th></tr></thead>
+              <tbody id="uTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tool C: Pre-lab Safety Checklist -->
+      <div id="tool-safety" class="tool-subpanel hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-navy-900">실험 시작 전 6대 필수 안전 점검</h3>
+          <div class="flex items-center gap-2">
+            <span id="safeBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">0 / 6 완료</span>
+            <button type="button" id="safeResetBtn" class="text-xs text-slate-500 hover:text-navy-900 px-2 py-1 rounded hover:bg-slate-100 cursor-pointer">초기화</button>
+          </div>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden"><div id="safeBar" class="bg-lab-600 h-2 rounded-full transition-all" style="width:0%"></div></div>
+        <div id="safeGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+      </div>
+
+
+      <!-- Tool D: Universal Yield & Error Analysis -->
+      <div id="tool-universal" class="tool-subpanel hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3 text-xs">
+          <div>
+            <h3 class="text-sm font-bold text-navy-900">범용 화학량론 · 수득률 계산기</h3>
+            <p class="text-slate-500 mt-0.5">임의의 합성·반응 실험에서 한계반응물 기준 이론 수득량과 수득률을 계산합니다.</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div><label for="uniMass" class="block text-slate-600 mb-0.5">한계반응물 질량 (g)</label><input id="uniMass" type="number" step="any" value="2.50" class="num-input w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono" /></div>
+            <div><label for="uniMwR" class="block text-slate-600 mb-0.5">반응물 분자량 (g/mol)</label><input id="uniMwR" type="number" step="any" value="138.12" class="num-input w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono" /></div>
+            <div><label for="uniMwP" class="block text-slate-600 mb-0.5">생성물 분자량 (g/mol)</label><input id="uniMwP" type="number" step="any" value="180.16" class="num-input w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono" /></div>
+            <div><label for="uniCoefR" class="block text-slate-600 mb-0.5">반응물 계수 (a)</label><input id="uniCoefR" type="number" step="any" value="1" class="num-input w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono" /></div>
+            <div><label for="uniCoefP" class="block text-slate-600 mb-0.5">생성물 계수 (b)</label><input id="uniCoefP" type="number" step="any" value="1" class="num-input w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono" /></div>
+            <div><label for="uniActual" class="block text-slate-600 mb-0.5">실제 수득량 (g)</label><input id="uniActual" type="number" step="any" value="2.85" class="num-input w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono" /></div>
+          </div>
+          <div class="bg-navy-900 text-white rounded-xl p-3.5 grid grid-cols-3 gap-2">
+            <div><p class="text-[11px] text-slate-300">반응물 몰수</p><p id="uniMolOut" class="text-sm font-bold font-mono text-teal-300 mt-0.5">0.0181 mol</p></div>
+            <div><p class="text-[11px] text-slate-300">이론 수득량</p><p id="uniTheoOut" class="text-sm font-bold font-mono text-teal-300 mt-0.5">3.26 g</p></div>
+            <div><p class="text-[11px] text-slate-300">수득률 (%)</p><p id="uniYieldOut" class="text-base font-bold font-mono text-amber-300 mt-0.5">87.4%</p></div>
+          </div>
+          <p id="uniYieldDiag" class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2"></p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3 text-xs">
+          <div>
+            <h3 class="text-sm font-bold text-navy-900">범용 반복 측정 통계 · 상대오차 계산기</h3>
+            <p class="text-slate-500 mt-0.5">여러 번 측정한 실험값의 평균, 표준편차(s), RSD%, 이론값 대비 오차율을 한 번에 계산합니다.</p>
+          </div>
+          <div class="space-y-2.5">
+            <div>
+              <label for="statTheo" class="block text-slate-600 mb-0.5">이론값 / 문헌값 (선택)</label>
+              <input id="statTheo" type="number" step="any" value="6.00" class="num-input w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono" />
+            </div>
+            <div>
+              <label for="statVals" class="block text-slate-600 mb-0.5">반복 측정값 (쉼표 또는 공백으로 구분)</label>
+              <input id="statVals" type="text" value="5.88, 5.94, 5.91" class="num-input w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono" />
+            </div>
+          </div>
+          <div class="bg-navy-900 text-white rounded-xl p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div><p class="text-[11px] text-slate-300">평균 (x̄)</p><p id="statMeanOut" class="text-sm font-bold font-mono text-teal-300 mt-0.5">5.91</p></div>
+            <div><p class="text-[11px] text-slate-300">표준편차 (s)</p><p id="statSdOut" class="text-sm font-bold font-mono text-teal-300 mt-0.5">0.0300</p></div>
+            <div><p class="text-[11px] text-slate-300">RSD (%)</p><p id="statRsdOut" class="text-sm font-bold font-mono text-teal-300 mt-0.5">0.508%</p></div>
+            <div><p class="text-[11px] text-slate-300">상대오차 (%)</p><p id="statErrOut" class="text-sm font-bold font-mono text-amber-300 mt-0.5">1.50%</p></div>
+          </div>
+          <p id="statCountOut" class="text-[11px] text-slate-500">유효 데이터 3개 기준으로 표본 표준편차(n−1)를 적용했습니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 3: 세부 실험실 (6개 실험 통합 목차)
+    ========================================================== -->
+    <section id="panel-labs" class="tab-panel hidden fade-in space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-navy-900">세부 실험 선택 (일반화학실험 2 — 전체 6개 실험)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">원하는 실험을 선택하면 해당 실험의 이론 공식, 전용 계산기, 오차 고찰, MSDS 주의사항이 표시됩니다.</p>
+          </div>
+          <div class="w-full sm:w-auto">
+            <label for="labSelect" class="sr-only">세부 실험 선택</label>
+            <select id="labSelect" class="num-input w-full sm:w-72 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-navy-900 cursor-pointer">
+              <option value="spec">실험 1·2. 물의 성질 & 흡수 분광법</option>
+              <option value="kinetics">실험 3. 화학 반응속도론 (요오드 시계)</option>
+              <option value="titration">실험 4. 산–염기 적정 (표준화 & 식초)</option>
+              <option value="aspirin">실험 5. 아스피린 합성 & TLC 확인</option>
+              <option value="galvanic">실험 6. 전기화학: 갈바니 전지</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" class="lab-pill sub-pill px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="true" data-lab="spec">1·2. 물·분광법</button>
+          <button type="button" class="lab-pill sub-pill px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="false" data-lab="kinetics">3. 반응속도론</button>
+          <button type="button" class="lab-pill sub-pill px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="false" data-lab="titration">4. 산–염기 적정</button>
+          <button type="button" class="lab-pill sub-pill px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="false" data-lab="aspirin">5. 아스피린 합성</button>
+          <button type="button" class="lab-pill sub-pill px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer" aria-pressed="false" data-lab="galvanic">6. 갈바니 전지</button>
+        </div>
+      </div>
+
+    <!-- =========================================================
+         TAB 1: 물의 성질 & 흡수 분광법 (Beer-Lambert + Calibration Curve)
+    ========================================================== -->
+    <section id="panel-spec" class="lab-subpanel fade-in space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left: Theory + T<->A -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h2 class="text-base font-bold text-navy-900">실험 1. 물의 성질 핵심 이론</h2>
+            <ul class="text-xs text-slate-700 space-y-1.5 list-disc pl-4 leading-relaxed">
+              <li><strong>굽은형 극성 구조(104.5°):</strong> 산소의 높은 전기음성도로 강한 <strong>수소 결합</strong>을 형성해 분자량 대비 끓는점(100 °C)과 비열(4.184 J/g·K)이 매우 큼.</li>
+              <li><strong>밀도 이상 현상:</strong> 4 °C에서 밀도가 최대(1.000 g/cm³)이며, 얼음은 육각 결정 격자 빈 공간으로 인해 물보다 밀도가 작음.</li>
+              <li><strong>표면장력·모세관 현상:</strong> 응집력(물-물)과 부착력(물-유리)의 균형으로 메니스커스(오목) 형성 → 부피 플라스크 눈금은 <strong>메니스커스 바닥</strong> 기준 판독.</li>
+            </ul>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h2 class="text-base font-bold text-navy-900">투과도(%T) ↔ 흡광도(A) 변환기</h2>
+            <p class="text-xs text-slate-500 font-mono">A = −log₁₀(T / 100)  |  A = ε · b · c</p>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="specT" class="block text-xs font-semibold text-slate-600 mb-1">투과도 %T (0~100)</label>
+                <input id="specT" type="number" step="any" min="0.01" max="100" value="35.5" class="num-input w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono" />
+              </div>
+              <div>
+                <label for="specAFromT" class="block text-xs font-semibold text-slate-600 mb-1">계산된 흡광도 A</label>
+                <input id="specAFromT" type="text" readonly class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono font-bold text-navy-900" />
+              </div>
+            </div>
+            <div id="specTErr" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5"></div>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-1">
+            <p class="font-bold">오차 고찰 포인트 (분광법)</p>
+            <p>• <strong>큐벳 지문·기포:</strong> 빛의 산란을 유발해 실제보다 흡광도(A)가 높게 측정됨.</p>
+            <p>• <strong>고농도 편차(A &gt; 1.0):</strong> 분자 간 상호작용과 미광(stray light)으로 Beer-Lambert 선형성이 깨짐.</p>
+          </div>
+        </div>
+
+        <!-- Right: Calibration Curve & Unknown Concentration -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-navy-900">실험 2. Beer-Lambert 검정곡선 & 미지 시료 농도 계산기</h2>
+              <p class="text-xs text-slate-500 mt-0.5">표준 용액 4개의 농도·흡광도로 최소자승 선형회귀(y = ax + b)를 수행합니다.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 space-y-1">
+              <p class="font-bold text-navy-900">표준 1</p>
+              <input id="calC1" type="number" step="any" value="0.02" placeholder="농도(M)" class="num-input w-full rounded border border-slate-300 px-2 py-1 font-mono bg-white" />
+              <input id="calA1" type="number" step="any" value="0.145" placeholder="흡광도 A" class="num-input w-full rounded border border-slate-300 px-2 py-1 font-mono bg-white" />
+            </div>
+            <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 space-y-1">
+              <p class="font-bold text-navy-900">표준 2</p>
+              <input id="calC2" type="number" step="any" value="0.04" placeholder="농도(M)" class="num-input w-full rounded border border-slate-300 px-2 py-1 font-mono bg-white" />
+              <input id="calA2" type="number" step="any" value="0.292" placeholder="흡광도 A" class="num-input w-full rounded border border-slate-300 px-2 py-1 font-mono bg-white" />
+            </div>
+            <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 space-y-1">
+              <p class="font-bold text-navy-900">표준 3</p>
+              <input id="calC3" type="number" step="any" value="0.06" placeholder="농도(M)" class="num-input w-full rounded border border-slate-300 px-2 py-1 font-mono bg-white" />
+              <input id="calA3" type="number" step="any" value="0.438" placeholder="흡광도 A" class="num-input w-full rounded border border-slate-300 px-2 py-1 font-mono bg-white" />
+            </div>
+            <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 space-y-1">
+              <p class="font-bold text-navy-900">표준 4</p>
+              <input id="calC4" type="number" step="any" value="0.08" placeholder="농도(M)" class="num-input w-full rounded border border-slate-300 px-2 py-1 font-mono bg-white" />
+              <input id="calA4" type="number" step="any" value="0.585" placeholder="흡광도 A" class="num-input w-full rounded border border-slate-300 px-2 py-1 font-mono bg-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div>
+              <label for="calUnknownA" class="block text-xs font-semibold text-slate-600 mb-1">미지 시료 흡광도 (A<sub>unknown</sub>)</label>
+              <input id="calUnknownA" type="number" step="any" value="0.365" class="num-input w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono" />
+            </div>
+            <div class="bg-navy-900 text-white rounded-xl px-4 py-2.5 flex items-center justify-between">
+              <div>
+                <p class="text-[11px] text-slate-300">역산된 미지 시료 농도</p>
+                <p id="calUnknownCOut" class="text-xl font-bold font-mono text-teal-300">0.0500 M</p>
+              </div>
+              <div class="text-right text-[11px] font-mono text-slate-300">
+                <p id="calEqOut">A = 7.33c − 0.0015</p>
+                <p id="calR2Out" class="text-teal-300 font-semibold">R² = 0.9999</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative h-60 w-full">
+            <canvas id="calibrationChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 2: 화학 반응속도론 (요오드 시계반응)
+    ========================================================== -->
+    <section id="panel-kinetics" class="lab-subpanel hidden fade-in space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <h2 class="text-base font-bold text-navy-900">실험 3. 요오드 시계반응 초기속도법 계산기</h2>
+            <p class="text-xs text-slate-500 mt-0.5">S₂O₈²⁻ + 3I⁻ → 2SO₄²⁻ + I₃⁻ (기본값: 실제 실험 측정 데이터 반영)</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label for="kinThio" class="block font-semibold text-slate-600 mb-1">혼합 후 [S₂O₃²⁻]₀ (M)</label>
+              <input id="kinThio" type="number" step="any" value="0.010" class="num-input w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono" />
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 flex flex-col justify-center">
+              <span class="text-[11px] text-slate-500">변색 시점 소모량 Δ[S₂O₈²⁻] = ½[S₂O₃²⁻]₀</span>
+              <span id="kinDeltaOut" class="font-mono font-bold text-navy-900">0.00500 M</span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 text-left">
+                  <th class="py-2 px-1.5">구분</th>
+                  <th class="py-2 px-1.5">[I⁻]₀ (M)</th>
+                  <th class="py-2 px-1.5">[S₂O₈²⁻]₀ (M)</th>
+                  <th class="py-2 px-1.5">변색 시간 t (s)</th>
+                  <th class="py-2 px-1.5 text-right">초기속도 (M/s)</th>
+                  <th class="py-2 px-1.5 text-right">k (m=n=1)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr>
+                  <td class="py-2 px-1.5 font-bold text-navy-900">실험 1</td>
+                  <td class="py-1.5 px-1"><input id="kinI1" type="number" step="any" value="0.040" class="num-input w-20 rounded border border-slate-300 px-2 py-1 font-mono" /></td>
+                  <td class="py-1.5 px-1"><input id="kinS1" type="number" step="any" value="0.040" class="num-input w-20 rounded border border-slate-300 px-2 py-1 font-mono" /></td>
+                  <td class="py-1.5 px-1"><input id="kinT1" type="number" step="any" value="630" class="num-input w-20 rounded border border-slate-300 px-2 py-1 font-mono" /></td>
+                  <td id="kinR1" class="py-2 px-1.5 text-right font-mono">—</td>
+                  <td id="kinK1" class="py-2 px-1.5 text-right font-mono font-semibold text-lab-700">—</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-1.5 font-bold text-navy-900">실험 2</td>
+                  <td class="py-1.5 px-1"><input id="kinI2" type="number" step="any" value="0.080" class="num-input w-20 rounded border border-slate-300 px-2 py-1 font-mono" /></td>
+                  <td class="py-1.5 px-1"><input id="kinS2" type="number" step="any" value="0.040" class="num-input w-20 rounded border border-slate-300 px-2 py-1 font-mono" /></td>
+                  <td class="py-1.5 px-1"><input id="kinT2" type="number" step="any" value="318" class="num-input w-20 rounded border border-slate-300 px-2 py-1 font-mono" /></td>
+                  <td id="kinR2" class="py-2 px-1.5 text-right font-mono">—</td>
+                  <td id="kinK2" class="py-2 px-1.5 text-right font-mono font-semibold text-lab-700">—</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-1.5 font-bold text-navy-900">실험 3</td>
+                  <td class="py-1.5 px-1"><input id="kinI3" type="number" step="any" value="0.080" class="num-input w-20 rounded border border-slate-300 px-2 py-1 font-mono" /></td>
+                  <td class="py-1.5 px-1"><input id="kinS3" type="number" step="any" value="0.020" class="num-input w-20 rounded border border-slate-300 px-2 py-1 font-mono" /></td>
+                  <td class="py-1.5 px-1"><input id="kinT3" type="number" step="any" value="1130" class="num-input w-20 rounded border border-slate-300 px-2 py-1 font-mono" /></td>
+                  <td id="kinR3" class="py-2 px-1.5 text-right font-mono">—</td>
+                  <td id="kinK3" class="py-2 px-1.5 text-right font-mono font-semibold text-lab-700">—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="kinError" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-navy-900 text-white rounded-xl p-4 text-xs">
+            <div>
+              <p class="text-slate-300">I⁻ 반응 차수 (n)</p>
+              <p id="kinOrderN" class="text-2xl font-bold font-mono text-teal-300 mt-0.5">0.986</p>
+              <p class="text-[11px] text-slate-400">이론값: 1 (실험 1·2 비교)</p>
+            </div>
+            <div>
+              <p class="text-slate-300">S₂O₈²⁻ 반응 차수 (m)</p>
+              <p id="kinOrderM" class="text-2xl font-bold font-mono text-teal-300 mt-0.5">1.83</p>
+              <p class="text-[11px] text-slate-400">이론값: 1 (실험 2·3 비교)</p>
+            </div>
+            <div>
+              <p class="text-slate-300">평균 속도상수 k (M⁻¹s⁻¹)</p>
+              <p id="kinAvgK" class="text-xl font-bold font-mono text-teal-300 mt-0.5">—</p>
+              <p id="kinDepletionNote" class="text-[11px] text-amber-300"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2.5 text-xs text-slate-700 leading-relaxed">
+            <h3 class="text-sm font-bold text-navy-900">핵심 이론 & 관찰 포인트</h3>
+            <p><strong>1. 속도결정단계(RDS):</strong> S₂O₈²⁻ + I⁻의 1:1 이분자 충돌로 활성화 착물 형성 → 이론 반응 차수 <strong>m = 1, n = 1</strong>.</p>
+            <p><strong>2. 단계적 색 변화 원리:</strong> S₂O₃²⁻ 고갈 직후 자유 I₃⁻(<strong>노란색</strong>)가 찰나적으로 나타난 뒤, 녹말 아밀로오스 나선에 포접되어 <strong>청색 → 남·보라색</strong>으로 급변.</p>
+            <p><strong>3. 브론스테드-비에룸 양의 염 효과:</strong> 같은 부호 음이온(−2, −1) 반응이므로 이온 세기(I)가 클수록 전이상태가 안정화되어 k가 증가함.</p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-1.5 leading-relaxed">
+            <p class="font-bold">오차 고찰 핵심 (실험 3 지연 원인)</p>
+            <p>• [S₂O₈²⁻]₀ = 0.020 M 조건에서는 변색까지 <strong>초기 농도의 25%가 소모</strong>되어 초기속도 근사(&lt;5%)가 깨지며 변색 시간이 크게 지연됨.</p>
+            <p>• (NH₄)₂SO₄의 SO₄²⁻ 이온쌍 형성과 장시간 노출에 따른 온도 저하(1 °C 하강 시 k 약 7% 감소)가 차수 m을 1보다 크게 왜곡함.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 3: 산-염기 적정 (NaOH 표준화 & 식초 아세트산 정량)
+    ========================================================== -->
+    <section id="panel-titration" class="lab-subpanel hidden fade-in space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Part A: NaOH Standardization -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+            <div class="border-b border-slate-100 pb-2.5">
+              <h2 class="text-base font-bold text-navy-900">1단계. HCl 표준용액을 이용한 NaOH 표준화</h2>
+              <p class="text-xs text-slate-500 font-mono">M(NaOH) = M(HCl) × V(HCl) / V(NaOH)</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label for="titMHcl" class="block font-semibold text-slate-600 mb-1">표준 HCl 농도 (M)</label>
+                <input id="titMHcl" type="number" step="any" value="0.500" class="num-input w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label for="titVHcl" class="block font-semibold text-slate-600 mb-1">HCl 부피 (mL)</label>
+                <input id="titVHcl" type="number" step="any" value="20.0" class="num-input w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label for="titVNaoh1" class="block font-semibold text-slate-600 mb-1">적정 NaOH 부피 (mL)</label>
+                <input id="titVNaoh1" type="number" step="any" value="20.4" class="num-input w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono" />
+              </div>
+            </div>
+            <div class="bg-navy-900 text-white rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-[11px] text-slate-300">표준화된 NaOH 몰농도</p>
+                <p id="titMNaohOut" class="text-2xl font-bold font-mono text-teal-300">0.490 M</p>
+              </div>
+              <button type="button" id="applyNaohToVinegarBtn" class="text-xs bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer">
+                아래 식초 적정에 자동 적용 ↓
+              </button>
+            </div>
+          </div>
+
+          <!-- Part B: Vinegar Analysis -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+            <div class="border-b border-slate-100 pb-2.5">
+              <h2 class="text-base font-bold text-navy-900">2단계. 식초 중 아세트산(CH₃COOH) 함량 정량</h2>
+              <p class="text-xs text-slate-500 font-mono">wt% = (M_AA × 60.05) / (10 × d_식초)</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label for="titMNaoh2" class="block font-semibold text-slate-600 mb-1">NaOH 농도 (M)</label>
+                <input id="titMNaoh2" type="number" step="any" value="0.490" class="num-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label for="titVNaoh2" class="block font-semibold text-slate-600 mb-1">소비 NaOH (mL)</label>
+                <input id="titVNaoh2" type="number" step="any" value="20.8" class="num-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label for="titVVin" class="block font-semibold text-slate-600 mb-1">식초 원액 (mL)</label>
+                <input id="titVVin" type="number" step="any" value="10.0" class="num-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label for="titDVin" class="block font-semibold text-slate-600 mb-1">식초 밀도 (g/mL)</label>
+                <input id="titDVin" type="number" step="any" value="1.01" class="num-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs">
+              <div>
+                <p class="text-slate-500">아세트산 몰농도</p>
+                <p id="titMAaOut" class="text-lg font-bold font-mono text-navy-900 mt-0.5">—</p>
+              </div>
+              <div>
+                <p class="text-slate-500">질량 함량 (wt%)</p>
+                <p id="titWtAaOut" class="text-lg font-bold font-mono text-lab-700 mt-0.5">—</p>
+              </div>
+              <div>
+                <p class="text-slate-500">양조식초(6%) 오차</p>
+                <p id="titErrAaOut" class="text-lg font-bold font-mono text-slate-800 mt-0.5">—</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2.5 text-xs text-slate-700 leading-relaxed">
+            <h3 class="text-sm font-bold text-navy-900">산–염기 적정 핵심 이론</h3>
+            <p><strong>1. 강산–강염기 vs 약산–강염기:</strong> HCl+NaOH 당량점은 <strong>pH = 7.0</strong>이나, 식초(CH₃COOH)+NaOH는 생성된 짝염기(CH₃COO⁻)의 가수분해로 당량점이 <strong>약 pH 8.7(염기성)</strong>에 형성됨.</p>
+            <p><strong>2. 페놀프탈레인 선택 이유:</strong> 변색 범위(pH 8.2~10.0)가 약산–강염기 당량점 급변 구간과 일치해 종말점 오차가 최소화됨.</p>
+            <p><strong>3. 완충영역:</strong> 반당량점(V = ½V<sub>eq</sub>)에서 pH = pK<sub>a</sub>(4.76)가 성립(Henderson-Hasselbalch 식).</p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-1.5 leading-relaxed">
+            <p class="font-bold">오차 고찰 & 시약 안전 (MSDS 핵심)</p>
+            <p>• <strong>NaOH 조해성·CO₂ 흡수:</strong> 공기 노출 시 탄산염(Na₂CO₃)이 생성되어 유효 염기 농도가 감소하므로 반드시 표준화가 필요함.</p>
+            <p>• <strong>페놀프탈레인(H350):</strong> 발암성 의심 물질·에탄올 용매(인화성)이므로 2~3방울만 사용하고 피부 접촉 금지.</p>
+            <p>• <strong>pH 센서 전극:</strong> 건조 방지를 위해 사용 후 반드시 3 M KCl 보관액에 담가 보관.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 4: 아스피린 합성 & TLC 확인
+    ========================================================== -->
+    <section id="panel-aspirin" class="lab-subpanel hidden fade-in space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Aspirin Yield -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+            <div class="border-b border-slate-100 pb-2.5">
+              <h2 class="text-base font-bold text-navy-900">아스피린 합성 한계반응물 & 수득률 계산기</h2>
+              <p class="text-xs text-slate-500">살리실산(MW 138.12) + 무수 아세트산(MW 102.09, d 1.08) → 아스피린(MW 180.16)</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label for="aspSalMass" class="block font-semibold text-slate-600 mb-1">살리실산 질량 (g)</label>
+                <input id="aspSalMass" type="number" step="any" value="2.055" class="num-input w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label for="aspAnhVol" class="block font-semibold text-slate-600 mb-1">무수 아세트산 부피 (mL)</label>
+                <input id="aspAnhVol" type="number" step="any" value="4.0" class="num-input w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label for="aspActMass" class="block font-semibold text-slate-600 mb-1">실제 수득 아스피린 (g)</label>
+                <input id="aspActMass" type="number" step="any" value="3.558" class="num-input w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono" />
+              </div>
+            </div>
+            <div class="bg-navy-900 text-white rounded-xl p-4 space-y-2 text-xs">
+              <div class="flex flex-wrap justify-between gap-2">
+                <div>
+                  <p class="text-slate-300">한계반응물 & 이론 수득량</p>
+                  <p id="aspTheoOut" class="text-lg font-bold font-mono text-teal-300 mt-0.5">—</p>
+                </div>
+                <div class="text-right">
+                  <p class="text-slate-300">실험 수득률 (% Yield)</p>
+                  <p id="aspYieldOut" class="text-2xl font-bold font-mono text-amber-300 mt-0.5">—</p>
+                </div>
+              </div>
+              <p id="aspDiagOut" class="text-xs text-slate-200 pt-2 border-t border-white/10 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- TLC Rf Calculator -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+            <div class="border-b border-slate-100 pb-2.5">
+              <h2 class="text-base font-bold text-navy-900">TLC 전개율 (R<sub>f</sub>) 계산기</h2>
+              <p class="text-xs text-slate-500 font-mono">R_f = 용질 이동 거리 (d_s) / 용매 전선 거리 (d_f)</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div>
+                <label for="tlcSolvent" class="block font-semibold text-slate-600 mb-1">용매 전선 d<sub>f</sub> (cm)</label>
+                <input id="tlcSolvent" type="number" step="any" value="5.0" class="num-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label for="tlcSal" class="block font-semibold text-slate-600 mb-1">살리실산 d<sub>s</sub> (cm)</label>
+                <input id="tlcSal" type="number" step="any" value="3.4" class="num-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label for="tlcSyn" class="block font-semibold text-slate-600 mb-1">합성 아스피린 (cm)</label>
+                <input id="tlcSyn" type="number" step="any" value="2.8" class="num-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label for="tlcStd" class="block font-semibold text-slate-600 mb-1">표준 아스피린 (cm)</label>
+                <input id="tlcStd" type="number" step="any" value="2.85" class="num-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3 text-center text-xs">
+              <div><p class="text-slate-500">살리실산 R<sub>f</sub></p><p id="tlcRfSal" class="text-lg font-bold font-mono text-sky-700">—</p></div>
+              <div><p class="text-slate-500">합성 아스피린 R<sub>f</sub></p><p id="tlcRfSyn" class="text-lg font-bold font-mono text-navy-900">—</p></div>
+              <div><p class="text-slate-500">표준 아스피린 R<sub>f</sub></p><p id="tlcRfStd" class="text-lg font-bold font-mono text-lab-700">—</p></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2.5 text-xs text-slate-700 leading-relaxed">
+            <h3 class="text-sm font-bold text-navy-900">UV 254 nm TLC & 확인 반응 이론</h3>
+            <p><strong>1. 살리실산의 푸른 형광:</strong> UV 조사 시 분자 내 수소 결합을 통한 <strong>ESIPT(들뜬 상태 분자 내 양성자 이동)</strong>로 밝은 청색 자체 형광을 방출함.</p>
+            <p><strong>2. 아스피린의 어두운 반점:</strong> 에스터화로 페놀 −OH가 사라져 ESIPT가 일어나지 않고, TLC 판 형광 지시약의 빛을 흡수해 <strong>형광 소광(어두운 보라/암갈색)</strong>으로 보임.</p>
+            <p><strong>3. FeCl₃ 정성 확인:</strong> 미반응 살리실산(페놀기)이 남아 있으면 보라색 착물을 형성하며, 순수 아스피린은 무반응.</p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-1.5 leading-relaxed">
+            <p class="font-bold">안전 수칙 (MSDS 핵심)</p>
+            <p>• <strong>무수 아세트산(H314, H330):</strong> 강한 최루성·부식성 증기 → 흄 후드 취급, 증류수 투입 시 발열 비산 주의.</p>
+            <p>• <strong>TLC 전개 용매(에틸 아세테이트/n-헥세인):</strong> 고인화성(H225)이므로 열원 격리 및 비할로겐 유기 폐액통 배출.</p>
+            <p>• <strong>합성 아스피린:</strong> 미반응 산·촉매 불순물이 남아 있으므로 <strong>절대 복용 금지</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 5: 전기화학 — 갈바니 전지
+    ========================================================== -->
+    <section id="panel-galvanic" class="lab-subpanel hidden fade-in space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Measured V, I -> R, P, Q -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+            <div class="border-b border-slate-100 pb-2.5">
+              <h2 class="text-base font-bold text-navy-900">갈바니 전지 실측 데이터 분석기 (Cu / Zn, E° = 1.107 V)</h2>
+              <p class="text-xs text-slate-500">측정 전압·전류로 오차율, 내부 저항(R = V/I), 전력(P), 유효 반응 지수(Q)를 산출합니다.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label for="galV" class="block font-semibold text-slate-600 mb-1">측정 전압 E<sub>exp</sub> (V)</label>
+                <input id="galV" type="number" step="any" value="1.111" class="num-input w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label for="galI" class="block font-semibold text-slate-600 mb-1">측정 전류 I<sub>exp</sub> (mA)</label>
+                <input id="galI" type="number" step="any" value="24.47" class="num-input w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label for="galTemp" class="block font-semibold text-slate-600 mb-1">실험 온도 (°C)</label>
+                <input id="galTemp" type="number" step="any" value="25" class="num-input w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-navy-900 text-white rounded-xl p-4 text-xs">
+              <div><p class="text-slate-300">전압 오차율</p><p id="galErrOut" class="text-lg font-bold font-mono text-teal-300 mt-0.5">—</p></div>
+              <div><p class="text-slate-300">내부 저항 R</p><p id="galROut" class="text-lg font-bold font-mono text-teal-300 mt-0.5">—</p></div>
+              <div><p class="text-slate-300">순간 전력 P</p><p id="galPOut" class="text-lg font-bold font-mono text-teal-300 mt-0.5">—</p></div>
+              <div><p class="text-slate-300">역산 Q ([Zn²⁺]/[Cu²⁺])</p><p id="galQOut" class="text-lg font-bold font-mono text-amber-300 mt-0.5">—</p></div>
+            </div>
+          </div>
+
+          <!-- Nernst Predictor -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+            <div class="border-b border-slate-100 pb-2.5">
+              <h2 class="text-base font-bold text-navy-900">네른스트 식(Nernst Equation) 전위 예측기</h2>
+              <p class="text-xs text-slate-500 font-mono">E = E° − (RT / nF) · ln([Zn²⁺] / [Cu²⁺])  (n = 2)</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs items-end">
+              <div>
+                <label for="nernstZn" class="block font-semibold text-slate-600 mb-1">[Zn²⁺] 농도 (M)</label>
+                <input id="nernstZn" type="number" step="any" value="0.10" class="num-input w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label for="nernstCu" class="block font-semibold text-slate-600 mb-1">[Cu²⁺] 농도 (M)</label>
+                <input id="nernstCu" type="number" step="any" value="1.00" class="num-input w-full rounded-lg border border-slate-300 px-3 py-1.5 font-mono" />
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
+                <p class="text-[11px] text-slate-500">이론 비표준 전위 E<sub>cell</sub></p>
+                <p id="nernstEOut" class="text-xl font-bold font-mono text-lab-700">1.137 V</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2.5 text-xs text-slate-700 leading-relaxed">
+            <h3 class="text-sm font-bold text-navy-900">갈바니 전지 & 아이오딘 발색 원리</h3>
+            <p><strong>• 산화전극(−, Zn):</strong> Zn(s) → Zn²⁺ + 2e⁻ (E°<sub>ox</sub> = +0.762 V)</p>
+            <p><strong>• 환원전극(+, Cu):</strong> Cu²⁺ + 2e⁻ → Cu(s) (E°<sub>red</sub> = +0.345 V)</p>
+            <p><strong>• KI 거름종이 검증:</strong> 구리(+)극 도선 끝에서 2I⁻ → I₂ + 2e⁻ 산화가 일어나 <strong>갈색/청남색 발색</strong> → 전자가 <strong>Zn(−) → Cu(+)</strong>로 이동함을 시각적으로 입증.</p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-1.5 leading-relaxed">
+            <p class="font-bold">내부 저항 고찰 & 중금속 폐기 수칙</p>
+            <p>• 높은 내부 저항(~45 Ω)의 주원인은 <strong>다공성 세라믹 격막의 좁은 기공 저항</strong>, 0.1 M Na₂SO₄ 비저항, 전극 표면 산화막(ZnO/CuO)임.</p>
+            <p>• <strong>황산구리(CuSO₄·5H₂O, H410):</strong> 수생생물 맹독성이므로 절대 하수구에 버리지 말고 <strong>무기·중금속 폐액통</strong>에 분리 배출.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    </section>
+
+  </main>
+
+  <footer class="max-w-6xl w-full mx-auto px-4 py-4 text-center text-xs text-slate-400 border-t border-slate-200/70 mt-4">
+    ChemLab Helper · 범용 화학실험 가이드(SOP) · 계산기 · 일반화학실험 2 · 실제 실험 전 공식 MSDS 원문 확인 필수
+  </footer>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-navy-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      let sigFigs = '3';
+      let toastTimer = null;
+      let calChart = null;
+      let activeLab = 'spec';
+      let activeSop = 'solution';
+
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.add('hidden'), 1800);
+      }
+
+      function copyText(text) {
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('복사되었습니다: ' + text)).catch(() => fallbackCopy(text));
+        } else { fallbackCopy(text); }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('복사되었습니다: ' + text); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      function fmt(val) {
+        if (!Number.isFinite(val)) return '—';
+        if (val === 0) return '0';
+        const sf = sigFigs === 'auto' ? 4 : parseInt(sigFigs, 10);
+        if (Math.abs(val) >= 1e5 || Math.abs(val) < 1e-3) return val.toExponential(Math.max(1, sf - 1));
+        return sigFigs === 'auto' ? String(Number(val.toPrecision(sf))) : val.toPrecision(sf);
+      }
+
+      // =====================================================
+      // Main Navigation & Grouped Lab Selector
+      // =====================================================
+      function switchTab(tabId) {
+        document.querySelectorAll('.nav-pill').forEach((b) =>
+          b.setAttribute('aria-selected', b.dataset.tab === tabId ? 'true' : 'false')
+        );
+        document.querySelectorAll('.tab-panel').forEach((p) =>
+          p.classList.toggle('hidden', p.id !== 'panel-' + tabId)
+        );
+        if (tabId === 'labs' && activeLab === 'spec') calcCalibration();
+      }
+
+      function selectLab(labId) {
+        activeLab = labId;
+        document.getElementById('labSelect').value = labId;
+        document.querySelectorAll('.lab-pill').forEach((b) =>
+          b.setAttribute('aria-pressed', b.dataset.lab === labId ? 'true' : 'false')
+        );
+        document.querySelectorAll('.lab-subpanel').forEach((p) =>
+          p.classList.toggle('hidden', p.id !== 'panel-' + labId)
+        );
+        if (labId === 'spec') calcCalibration();
+      }
+
+      function selectToolMode(mode) {
+        document.querySelectorAll('[data-tool-mode]').forEach((b) =>
+          b.setAttribute('aria-pressed', b.dataset.toolMode === mode ? 'true' : 'false')
+        );
+        document.querySelectorAll('.tool-subpanel').forEach((p) =>
+          p.classList.toggle('hidden', p.id !== 'tool-' + mode)
+        );
+      }
+
+      document.querySelectorAll('.nav-pill').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.querySelectorAll('.hub-card').forEach((c) => c.addEventListener('click', () => switchTab(c.dataset.goto)));
+      document.querySelectorAll('.quick-lab-btn').forEach((b) => b.addEventListener('click', () => {
+        switchTab('labs');
+        selectLab(b.dataset.openLab);
+      }));
+      document.getElementById('logoHomeBtn').addEventListener('click', () => switchTab('home'));
+      document.getElementById('sigFigsSelect').addEventListener('change', (e) => { sigFigs = e.target.value; recalcAll(); });
+
+      document.getElementById('labSelect').addEventListener('change', (e) => selectLab(e.target.value));
+      document.querySelectorAll('.lab-pill').forEach((b) => b.addEventListener('click', () => selectLab(b.dataset.lab)));
+
+      // =====================================================
+      // TAB 1: Universal Lab SOP Guide
+      // =====================================================
+      const SOP_DATA = {
+        solution: {
+          badge: '정량 용액 제조 SOP',
+          title: '1. 표준 용액 제조 (부피플라스크)',
+          subtitle: '고체 시약을 정확한 몰농도(M) 용액으로 제조하는 모든 화학실험의 기본 절차입니다.',
+          gear: ['부피플라스크', '전자저울', '칭량지/보트', '비커', '유리막대', '깔때기', '증류수 세척병', '스포이드'],
+          steps: [
+            { title: '필요 질량 계산 및 초자 세척', desc: '목표 농도(M), 부피(V), 분자량(MW), 시약 순도를 반영해 필요 질량을 계산하고, 부피플라스크와 비커를 증류수로 깨끗이 헹굽니다.' },
+            { title: '정밀 칭량 (Tare 영점)', desc: '전자저울 위에 칭량지를 올리고 Tare(영점)를 누른 뒤 계산된 질량만큼 고체 시약을 취합니다.' },
+            { title: '비커에서 사전 용해', desc: '시약을 비커에 옮기고 소량의 증류수(최종 부피의 1/3 이하)를 부어 유리막대로 완전히 녹입니다. 발열 용해 시 상온까지 식힙니다.' },
+            { title: '부피플라스크 정량 이송 & 헹굼', desc: '깔때기를 이용해 용액을 부피플라스크로 옮기고, 비커 벽면과 유리막대를 증류수로 2~3회 헹궈 헹굼액까지 모두 넣습니다.' },
+            { title: '표시선 정용 (메니스커스 바닥)', desc: '목 부분 표시선 1~2 cm 아래까지 증류수를 채운 뒤, 스포이드로 한 방울씩 가해 눈높이에서 오목한 메니스커스 바닥이 표시선에 닿게 맞춥니다.' },
+            { title: '마개 닫고 상하 전도 교반', desc: '마개를 단단히 닫고 엄지로 누른 상태에서 플라스크를 10회 이상 거꾸로 뒤집어(전도) 균일하게 혼합합니다.' }
+          ],
+          tips: [
+            '부피플라스크 안에서 직접 가열하거나 뜨거운 용액을 정용하면 유리 팽창으로 부피 오차가 발생합니다.',
+            '표시선을 넘겼다면(과다 정용) 스포이드로 덜어낼 수 없으므로 처음부터 다시 제조해야 합니다.',
+            'NaOH처럼 조해성이 강한 시약은 빠르게 칭량하고 뚜껑을 즉시 닫아 수분·CO₂ 흡수를 막으세요.'
+          ],
+          shortcut: { tab: 'tools', sub: 'solution', label: '몰농도 용액 제조 계산기로 이동' }
+        },
+        dilution: {
+          badge: '안전 희석 SOP',
+          title: '2. 원액 · 강산 안전 희석 (M₁V₁ = M₂V₂)',
+          subtitle: '고농도 시약 원액(황산, 염산 등)을 원하는 농도로 안전하게 묽히는 절차입니다.',
+          gear: ['부피플라스크', '홀피펫/메스피펫', '피펫 필러', '흄 후드', '세척병', '보안경·니트릴 장갑'],
+          steps: [
+            { title: '필요 원액 부피(V₁) 계산', desc: 'M₁V₁ = M₂V₂ 공식으로 취할 원액 부피(V₁)를 계산합니다. 원액이 wt%로 표시된 경우 밀도를 이용해 몰농도로 먼저 환산합니다.' },
+            { title: '흄 후드 가동 & 증류수 선투입', desc: '강산·휘발성 원액은 반드시 흄 후드 안에서 다룹니다. 부피플라스크에 최종 부피의 절반 정도 증류수를 먼저 채워둡니다.' },
+            { title: '물에 산을 천천히 투입 (AAA 원칙)', desc: '피펫으로 정확히 취한 원액을 플라스크 벽면을 따라 천천히 흘려 넣으며 가볍게 흔듭니다. (절대 진한 산에 물을 붓지 마세요!)' },
+            { title: '발열 냉각 (상온 복귀)', desc: '황산·NaOH 희석처럼 발열이 큰 경우 용액이 상온(약 20~25 °C)으로 식을 때까지 기다립니다.' },
+            { title: '표시선 정용 및 균일 교반', desc: '증류수로 표시선(메니스커스 바닥)까지 정확히 채운 뒤 마개를 닫고 10회 이상 상하 전도 교반합니다.' }
+          ],
+          tips: [
+            'Always Add Acid (AAA): 산에 물을 부으면 국부 발열로 끓어오르며 산 용액이 튈 수 있습니다.',
+            '피펫으로 원액을 취할 때는 원액 병에 직접 넣지 말고 깨끗한 소형 비커에 필요량보다 약간만 덜어 취하세요.'
+          ],
+          shortcut: { tab: 'tools', sub: 'solution', label: '용액 희석(M₁V₁=M₂V₂) 계산기로 이동' }
+        },
+        measure: {
+          badge: '정밀 측정 SOP',
+          title: '3. 정밀 칭량 & 피펫 · 뷰렛 조작',
+          subtitle: '정량 실험 오차의 대부분을 좌우하는 저울·피펫·뷰렛의 올바른 사용법입니다.',
+          gear: ['분석저울', '홀피펫/메스피펫', '피펫 필러', '뷰렛', '뷰렛 클램프·스탠드'],
+          steps: [
+            { title: '분석저울 수평·방풍문 확인', desc: '저울의 수평 기포가 중앙에 있는지 확인하고, 측정 시 반드시 유리 방풍문을 닫아 공기 흐름에 의한 흔들림을 차단합니다.' },
+            { title: '피펫 컨디셔닝 & 필러 사용', desc: '취할 용액 소량으로 피펫 내부를 1~2회 헹군 뒤 필러로 눈금 위까지 빨아올립니다. 절대 입으로 빨아들이지 않습니다.' },
+            { title: '피펫 배출 및 잔여 방울 처리', desc: '용기 벽면에 피펫 끝을 대고 수직으로 자연 배출합니다. TD(배출용) 피펫 끝에 남은 마지막 한 방울은 불어내지 않습니다.' },
+            { title: '뷰렛 컨디셔닝 & 콕 기포 제거', desc: '적정액 소량으로 뷰렛을 2회 헹군 뒤 채우고, 콕을 순간적으로 열어 끝부분(노즐)의 공기 방울을 완전히 빼냅니다.' },
+            { title: '눈높이 메니스커스 판독', desc: '눈금을 읽을 때 눈높이를 액면과 수평으로 맞추고 투명 용액은 오목한 바닥, 불투명(진한 KMnO₄ 등)은 상단을 읽습니다.' }
+          ],
+          tips: [
+            '뷰렛 노즐에 기포가 남아있다가 적정 중 빠져나가면 실제 소비 부피보다 크게 기록되는 계통 오차가 생깁니다.',
+            '뜨거운 용기나 차가운 용기는 대류·응결로 질량이 틀어지므로 반드시 상온에서 칭량하세요.'
+          ],
+          shortcut: { tab: 'tools', sub: 'universal', label: '반복 측정 통계·오차 계산기로 이동' }
+        },
+        titration_sop: {
+          badge: '적정 공통 SOP',
+          title: '4. 적정 (Titration) 공통 절차',
+          subtitle: '산–염기, 산화–환원, 착물 적정 등 모든 부피 분석 실험에 적용되는 표준 순서입니다.',
+          gear: ['뷰렛', '삼각플라스크', '피펫', '지시약', '흰 종이', '세척병'],
+          steps: [
+            { title: '뷰렛 초기 눈금(Vᵢ) 기록', desc: '기포를 제거한 뷰렛의 초기 눈금을 소수점 둘째 자리(0.01 mL 단위 추정)까지 기록합니다. 꼭 0.00 mL에 맞출 필요는 없습니다.' },
+            { title: '분석 시료 & 지시약 준비', desc: '삼각플라스크에 정확히 취한 시료와 지시약 2~3방울을 넣고, 색 변화가 선명히 보이도록 플라스크 아래에 흰 종이를 깝니다.' },
+            { title: '교반하며 적하 (초기 빠른 적하)', desc: '오른손으로 플라스크를 원을 그리듯 흔들고 왼손으로 콕을 조절하며 적정액을 가합니다.' },
+            { title: '종말점 부근 반방울 적하 & 벽면 세척', desc: '색 변화가 사라지는 속도가 느려지면 한 방울(또는 반 방울)씩 가하고, 증류수 세척병으로 플라스크 내벽을 씻어내립니다.' },
+            { title: '종말점 판정 & 3회 반복 측정', desc: '옅은 변색이 30초 이상 유지되면 최종 눈금(Vf)을 기록(ΔV = Vf − Vᵢ)하고, 최소 3회 반복해 평균값을 구합니다.' }
+          ],
+          tips: [
+            '지시약 자체도 약산/약염기이므로 과량 넣으면 적정 오차가 커집니다(2~3방울만 사용).',
+            '적정 중 플라스크 벽면을 씻어내는 소량의 증류수는 시료의 몰수(n)를 바꾸지 않으므로 결과에 영향을 주지 않습니다.'
+          ],
+          shortcut: { tab: 'labs', sub: 'titration', label: '산–염기 적정 계산기로 이동' }
+        },
+        filtration: {
+          badge: '합성 · 분리 SOP',
+          title: '5. 가열 · 교반 & 감압 여과 · 건조',
+          subtitle: '유기·무기 합성 후 결정을 석출, 분리, 세척, 건조할 때 거치는 공통 과정입니다.',
+          gear: ['핫플레이트·교반기', '마그네틱 바', '뷰흐너 깔때기', '감압 플라스크', '거름종이', '진공 펌프/아스피레이터'],
+          steps: [
+            { title: '가열·교반 조건 설정 (중탕 vs 직접)', desc: '반응 플라스크에 마그네틱 바를 넣고 서서히 RPM을 올립니다. 온도 제어나 인화성 용매 사용 시 물중탕(water bath)을 사용합니다.' },
+            { title: '결정 석출 및 냉각 (얼음 중탕)', desc: '반응이 끝나면 상온에서 식힌 뒤 얼음물 중탕으로 충분히 냉각해 용해도를 낮추고 결정을 석출시킵니다.' },
+            { title: '뷰흐너 깔때기 & 거름종이 밀착', desc: '깔때기 크기에 맞는 거름종이를 올리고 소량의 차가운 용매(증류수 등)로 적신 뒤 진공을 걸어 바닥에 밀착시킵니다.' },
+            { title: '감압 여과 & 차가운 용매 세척', desc: '결정을 붓고 감압 여과한 뒤, 차가운 용매 소량으로 1~2회 씻어 불순물을 제거합니다(따뜻한 용매는 결정을 녹여 수득률 저하).' },
+            { title: '진공 해제 순서 (역류 방지!)', desc: '여과가 끝나면 반드시 감압 플라스크의 고무 호스를 먼저 분리해 대기압으로 맞춘 뒤 진공 펌프(또는 수도꼭지)를 끕니다.' },
+            { title: '충분한 건조 및 항량 칭량', desc: '결정을 데시케이터나 건조기에서 충분히 말린 뒤 질량이 변하지 않을 때(항량) 최종 수득량을 측정합니다.' }
+          ],
+          tips: [
+            '수득률이 100%를 초과했다면 거의 대부분 건조 불충분(수분·용매 잔류)이나 미반응물 혼입이 원인입니다.',
+            '진공 호스를 빼지 않고 펌프를 끄면 물이나 오일이 감압 플라스크로 역류할 수 있습니다.'
+          ],
+          shortcut: { tab: 'tools', sub: 'universal', label: '범용 수득률 계산기로 이동' }
+        },
+        instrument: {
+          badge: '기기 분석 · 마무리 SOP',
+          title: '6. 분광기 · pH 미터 보정 & 폐액 처리',
+          subtitle: '분석 기기 측정의 정확도를 확보하고 실험실을 안전하게 마무리하는 절차입니다.',
+          gear: ['UV-Vis 분광광도계', '큐벳', 'pH 미터', '표준 완충용액(pH 4·7·10)', '3 M KCl 보관액', '성상별 폐액통'],
+          steps: [
+            { title: '기기 예열 (Warm-up)', desc: '분광광도계 광원 안정화를 위해 측정 전 10~15분 예열하고 목표 파장(λ_max)을 설정합니다.' },
+            { title: '영점(Blank) / 버퍼 보정', desc: '분광기는 시료 용매만 담은 큐벳으로 Blank(A=0)를 맞춥니다. pH 미터는 pH 4, 7, 10 표준 완충용액으로 2~3점 보정합니다.' },
+            { title: '큐벳 취급 및 시료 측정', desc: '큐벳의 불투명한 면만 잡고 투명한 광학면의 지문·물방울을 킴와이프스로 닦은 뒤 기포 없이 측정합니다(저농도→고농도 순).' },
+            { title: '전극 세척 및 3 M KCl 보관', desc: 'pH 유리 전극은 측정 후 증류수로 부드럽게 헹구고 닦지 않은 채 3 M KCl 보관액에 담가 유리막 건조를 방지합니다.' },
+            { title: '폐액 성상별 분리 배출', desc: '산성, 염기성, 유기계(아세톤·에틸 아세테이트·헥세인 등), 중금속(CuSO₄ 등) 폐액을 지정된 전용 폐액통에 각각 분리 폐기합니다.' }
+          ],
+          tips: [
+            'pH 유리 전극을 증류수에만 오래 보관하면 내부 KCl이 빠져나와 감도가 떨어지고 수명이 줄어듭니다.',
+            '강산과 유기 용매(예: 질산+아세톤)를 같은 폐액통에 섞으면 격렬한 발열·폭발 위험이 있으니 반드시 분리하세요.'
+          ],
+          shortcut: { tab: 'labs', sub: 'spec', label: '분광법 검정곡선 계산기로 이동' }
+        }
+      };
+
+      let sopState = {};
+      try { sopState = JSON.parse(localStorage.getItem('chemlab_sop_state') || '{}'); } catch (e) {}
+
+      function renderSop(sopId) {
+        activeSop = sopId;
+        const data = SOP_DATA[sopId];
+        if (!data) return;
+
+        document.getElementById('sopSelect').value = sopId;
+        document.querySelectorAll('.sop-pill').forEach((b) =>
+          b.setAttribute('aria-pressed', b.dataset.sop === sopId ? 'true' : 'false')
+        );
+
+        document.getElementById('sopBadge').textContent = data.badge;
+        document.getElementById('sopTitle').textContent = data.title;
+        document.getElementById('sopSubtitle').textContent = data.subtitle;
+
+        const gearEl = document.getElementById('sopGearList');
+        gearEl.innerHTML = data.gear.map((g) => `<span class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">${g}</span>`).join('');
+
+        const tipsEl = document.getElementById('sopTipsList');
+        tipsEl.innerHTML = data.tips.map((t) => `<li>${t}</li>`).join('');
+
+        document.getElementById('sopShortcutLabel').textContent = data.shortcut.label;
+
+        const checkedMap = sopState[sopId] || {};
+        const stepsEl = document.getElementById('sopStepsList');
+        stepsEl.innerHTML = '';
+        let done = 0;
+
+        data.steps.forEach((st, idx) => {
+          const isDone = !!checkedMap[idx];
+          if (isDone) done++;
+          const row = document.createElement('label');
+          row.className = 'flex items-start gap-3 p-3.5 rounded-xl border transition cursor-pointer ' +
+            (isDone ? 'bg-lab-50/80 border-lab-600/40' : 'bg-slate-50/70 border-slate-200 hover:border-slate-300');
+          row.innerHTML = `
+            <input type="checkbox" class="mt-1 accent-teal-600 shrink-0" ${isDone ? 'checked' : ''} />
+            <div class="space-y-0.5">
+              <p class="text-xs sm:text-sm font-bold ${isDone ? 'line-through text-slate-400' : 'text-navy-900'}">STEP ${idx + 1}. ${st.title}</p>
+              <p class="text-xs leading-relaxed ${isDone ? 'text-slate-400' : 'text-slate-600'}">${st.desc}</p>
+            </div>
+          `;
+          row.querySelector('input').addEventListener('change', (e) => {
+            if (!sopState[sopId]) sopState[sopId] = {};
+            sopState[sopId][idx] = e.target.checked;
+            try { localStorage.setItem('chemlab_sop_state', JSON.stringify(sopState)); } catch (err) {}
+            renderSop(sopId);
+          });
+          stepsEl.appendChild(row);
+        });
+
+        const pct = Math.round((done / data.steps.length) * 100);
+        document.getElementById('sopProgressBar').style.width = `${pct}%`;
+        document.getElementById('sopProgressBadge').textContent = done === data.steps.length
+          ? `${done} / ${data.steps.length} 완료`
+          : `${done} / ${data.steps.length} 단계`;
+      }
+
+      document.getElementById('sopSelect').addEventListener('change', (e) => renderSop(e.target.value));
+      document.querySelectorAll('.sop-pill').forEach((b) => b.addEventListener('click', () => renderSop(b.dataset.sop)));
+      document.getElementById('sopResetBtn').addEventListener('click', () => {
+        sopState[activeSop] = {};
+        try { localStorage.setItem('chemlab_sop_state', JSON.stringify(sopState)); } catch (e) {}
+        renderSop(activeSop);
+      });
+      document.getElementById('sopShortcutBtn').addEventListener('click', () => {
+        const sc = SOP_DATA[activeSop].shortcut;
+        switchTab(sc.tab);
+        if (sc.tab === 'tools') selectToolMode(sc.sub);
+        if (sc.tab === 'labs') selectLab(sc.sub);
+      });
+
+      // =====================================================
+      // Universal Yield & Error Analysis Calculator
+      // =====================================================
+      function calcUniversal() {
+        const m = parseFloat(document.getElementById('uniMass').value);
+        const mwR = parseFloat(document.getElementById('uniMwR').value);
+        const mwP = parseFloat(document.getElementById('uniMwP').value);
+        const a = parseFloat(document.getElementById('uniCoefR').value);
+        const b = parseFloat(document.getElementById('uniCoefP').value);
+        const act = parseFloat(document.getElementById('uniActual').value);
+
+        if (m > 0 && mwR > 0 && mwP > 0 && a > 0 && b > 0 && act >= 0) {
+          const nR = m / mwR;
+          const theo = nR * (b / a) * mwP;
+          const yld = (act / theo) * 100;
+          document.getElementById('uniMolOut').textContent = `${fmt(nR)} mol`;
+          document.getElementById('uniTheoOut').textContent = `${fmt(theo)} g`;
+          document.getElementById('uniYieldOut').textContent = `${fmt(yld)}%`;
+          document.getElementById('uniYieldDiag').textContent = yld > 100
+            ? '주의 (100% 초과): 건조 불충분(수분·용매 잔류) 또는 미반응물·불순물 혼입 가능성이 높습니다.'
+            : (yld < 50
+              ? '저수득 (50% 미만): 부반응, 불완전 반응, 또는 여과·세척·이송 과정의 시료 손실 여부를 점검하세요.'
+              : '정상 수득률 범위입니다. 보고서 고찰에 여과·세척 손실 및 반응 평형 요인을 정리해 보세요.');
+        } else {
+          ['uniMolOut','uniTheoOut','uniYieldOut'].forEach((id) => document.getElementById(id).textContent = '—');
+          document.getElementById('uniYieldDiag').textContent = '양수 값을 입력하면 이론 수득량과 수득률이 자동 계산됩니다.';
+        }
+
+        const rawStr = document.getElementById('statVals').value;
+        const vals = rawStr.split(/[\s,;]+/).map((s) => parseFloat(s)).filter((v) => Number.isFinite(v));
+        const theoVal = parseFloat(document.getElementById('statTheo').value);
+        if (vals.length >= 1) {
+          const mean = vals.reduce((acc, v) => acc + v, 0) / vals.length;
+          let sd = 0;
+          if (vals.length >= 2) {
+            const variance = vals.reduce((acc, v) => acc + (v - mean) ** 2, 0) / (vals.length - 1);
+            sd = Math.sqrt(variance);
+          }
+          const rsd = mean !== 0 && vals.length >= 2 ? (sd / Math.abs(mean)) * 100 : NaN;
+          const relErr = Number.isFinite(theoVal) && theoVal !== 0 ? (Math.abs(mean - theoVal) / Math.abs(theoVal)) * 100 : NaN;
+
+          document.getElementById('statMeanOut').textContent = fmt(mean);
+          document.getElementById('statSdOut').textContent = vals.length >= 2 ? fmt(sd) : 'n≥2 필요';
+          document.getElementById('statRsdOut').textContent = Number.isFinite(rsd) ? `${fmt(rsd)}%` : '—';
+          document.getElementById('statErrOut').textContent = Number.isFinite(relErr) ? `${fmt(relErr)}%` : '—';
+          document.getElementById('statCountOut').textContent = `유효 데이터 ${vals.length}개 기준 (표본 표준편차 n−1 적용)`;
+        } else {
+          ['statMeanOut','statSdOut','statRsdOut','statErrOut'].forEach((id) => document.getElementById(id).textContent = '—');
+          document.getElementById('statCountOut').textContent = '숫자를 쉼표나 공백으로 구분해 입력하세요.';
+        }
+      }
+      ['uniMass','uniMwR','uniMwP','uniCoefR','uniCoefP','uniActual','statTheo','statVals'].forEach((id) =>
+        document.getElementById(id).addEventListener('input', calcUniversal)
+      );
+
+      // =====================================================
+      // TAB 1: Spectroscopy (T<->A & Calibration Curve)
+      // =====================================================
+      function calcSpecT() {
+        const T = parseFloat(document.getElementById('specT').value);
+        const err = document.getElementById('specTErr');
+        if (!Number.isFinite(T) || T <= 0 || T > 100) {
+          err.textContent = '투과도(%T)는 0 초과 100 이하 값이어야 합니다.';
+          err.classList.remove('hidden');
+          document.getElementById('specAFromT').value = '—';
+          return;
+        }
+        err.classList.add('hidden');
+        document.getElementById('specAFromT').value = fmt(-Math.log10(T / 100));
+      }
+      document.getElementById('specT').addEventListener('input', calcSpecT);
+
+      function calcCalibration() {
+        const xs = [1, 2, 3, 4].map((i) => parseFloat(document.getElementById('calC' + i).value));
+        const ys = [1, 2, 3, 4].map((i) => parseFloat(document.getElementById('calA' + i).value));
+        const unkA = parseFloat(document.getElementById('calUnknownA').value);
+        if (xs.some((v) => !Number.isFinite(v)) || ys.some((v) => !Number.isFinite(v))) return;
+
+        const n = xs.length;
+        const meanX = xs.reduce((a, b) => a + b, 0) / n;
+        const meanY = ys.reduce((a, b) => a + b, 0) / n;
+        let sxx = 0, sxy = 0, syy = 0;
+        for (let i = 0; i < n; i++) {
+          sxx += (xs[i] - meanX) ** 2;
+          sxy += (xs[i] - meanX) * (ys[i] - meanY);
+          syy += (ys[i] - meanY) ** 2;
+        }
+        if (sxx === 0) return;
+        const slope = sxy / sxx;
+        const intercept = meanY - slope * meanX;
+        const r2 = syy > 0 ? (sxy ** 2) / (sxx * syy) : 1;
+        const unkC = Number.isFinite(unkA) && slope !== 0 ? (unkA - intercept) / slope : NaN;
+
+        document.getElementById('calUnknownCOut').textContent = Number.isFinite(unkC) && unkC >= 0 ? `${fmt(unkC)} M` : '—';
+        document.getElementById('calEqOut').textContent = `A = ${fmt(slope)}c ${intercept >= 0 ? '+' : '−'} ${fmt(Math.abs(intercept))}`;
+        document.getElementById('calR2Out').textContent = `R² = ${r2.toFixed(4)}`;
+
+        const canvas = document.getElementById('calibrationChart');
+        if (!canvas || typeof Chart === 'undefined') return;
+        const maxX = Math.max(...xs, Number.isFinite(unkC) ? unkC : 0) * 1.1;
+        const linePts = [{ x: 0, y: intercept }, { x: maxX, y: slope * maxX + intercept }];
+        const stdPts = xs.map((x, i) => ({ x, y: ys[i] }));
+        const unkPts = Number.isFinite(unkC) && unkC >= 0 ? [{ x: unkC, y: unkA }] : [];
+
+        if (calChart) calChart.destroy();
+        calChart = new Chart(canvas, {
+          type: 'scatter',
+          data: {
+            datasets: [
+              { label: '표준 용액', data: stdPts, backgroundColor: '#0F2942', pointRadius: 5 },
+              { label: '선형 회귀선', data: linePts, type: 'line', borderColor: '#0D9488', borderWidth: 2, pointRadius: 0, fill: false },
+              { label: '미지 시료', data: unkPts, backgroundColor: '#E11D48', pointRadius: 7, pointStyle: 'triangle' },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+            scales: {
+              x: { title: { display: true, text: '농도 c (M)', font: { size: 11 } }, beginAtZero: true },
+              y: { title: { display: true, text: '흡광도 A', font: { size: 11 } }, beginAtZero: true },
+            },
+          },
+        });
+      }
+      ['calC1','calA1','calC2','calA2','calC3','calA3','calC4','calA4','calUnknownA'].forEach((id) =>
+        document.getElementById(id).addEventListener('input', calcCalibration)
+      );
+
+      // =====================================================
+      // TAB 2: Chemical Kinetics (Iodine Clock)
+      // =====================================================
+      function calcKinetics() {
+        const thio = parseFloat(document.getElementById('kinThio').value);
+        const I = [1,2,3].map((k) => parseFloat(document.getElementById('kinI' + k).value));
+        const S = [1,2,3].map((k) => parseFloat(document.getElementById('kinS' + k).value));
+        const T = [1,2,3].map((k) => parseFloat(document.getElementById('kinT' + k).value));
+        const err = document.getElementById('kinError');
+
+        if (!Number.isFinite(thio) || thio <= 0 || [...I,...S,...T].some((v) => !Number.isFinite(v) || v <= 0)) {
+          err.textContent = '모든 농도와 변색 시간은 0보다 큰 양수여야 합니다.';
+          err.classList.remove('hidden');
+          return;
+        }
+        err.classList.add('hidden');
+
+        const dS = thio / 2;
+        document.getElementById('kinDeltaOut').textContent = `${fmt(dS)} M`;
+        const rates = T.map((t) => dS / t);
+        const ks = rates.map((r, idx) => r / (S[idx] * I[idx]));
+
+        for (let idx = 0; idx < 3; idx++) {
+          document.getElementById('kinR' + (idx + 1)).textContent = fmt(rates[idx]);
+          document.getElementById('kinK' + (idx + 1)).textContent = fmt(ks[idx]);
+        }
+
+        const nOrder = Math.log(rates[1] / rates[0]) / Math.log(I[1] / I[0]);
+        const mOrder = Math.log(rates[1] / rates[2]) / Math.log(S[1] / S[2]);
+        const avgK = (ks[0] + ks[1] + ks[2]) / 3;
+        const maxDep = Math.max(...S.map((s) => (dS / s) * 100));
+
+        document.getElementById('kinOrderN').textContent = fmt(nOrder);
+        document.getElementById('kinOrderM').textContent = fmt(mOrder);
+        document.getElementById('kinAvgK').textContent = fmt(avgK);
+        document.getElementById('kinDepletionNote').textContent =
+          maxDep > 10 ? `주의: 최대 소모율 ${fmt(maxDep)}% (초기속도 근사 주의)` : `최대 소모율 ${fmt(maxDep)}% (양호)`;
+      }
+      ['kinThio','kinI1','kinS1','kinT1','kinI2','kinS2','kinT2','kinI3','kinS3','kinT3'].forEach((id) =>
+        document.getElementById(id).addEventListener('input', calcKinetics)
+      );
+
+      // =====================================================
+      // TAB 3: Acid-Base Titration
+      // =====================================================
+      let latestMNaoh = 0.490;
+      function calcTitration() {
+        const mHcl = parseFloat(document.getElementById('titMHcl').value);
+        const vHcl = parseFloat(document.getElementById('titVHcl').value);
+        const vNaoh1 = parseFloat(document.getElementById('titVNaoh1').value);
+        if (mHcl > 0 && vHcl > 0 && vNaoh1 > 0) {
+          latestMNaoh = (mHcl * vHcl) / vNaoh1;
+          document.getElementById('titMNaohOut').textContent = `${fmt(latestMNaoh)} M`;
+        } else {
+          document.getElementById('titMNaohOut').textContent = '—';
+        }
+
+        const mNaoh2 = parseFloat(document.getElementById('titMNaoh2').value);
+        const vNaoh2 = parseFloat(document.getElementById('titVNaoh2').value);
+        const vVin = parseFloat(document.getElementById('titVVin').value);
+        const dVin = parseFloat(document.getElementById('titDVin').value);
+        if (mNaoh2 > 0 && vNaoh2 > 0 && vVin > 0 && dVin > 0) {
+          const mAa = (mNaoh2 * vNaoh2) / vVin;
+          const wtAa = (mAa * 60.05) / (10 * dVin);
+          const pctErr = (Math.abs(wtAa - 6.0) / 6.0) * 100;
+          document.getElementById('titMAaOut').textContent = `${fmt(mAa)} M`;
+          document.getElementById('titWtAaOut').textContent = `${fmt(wtAa)} wt%`;
+          document.getElementById('titErrAaOut').textContent = `${fmt(pctErr)}%`;
+        } else {
+          document.getElementById('titMAaOut').textContent = '—';
+          document.getElementById('titWtAaOut').textContent = '—';
+          document.getElementById('titErrAaOut').textContent = '—';
+        }
+      }
+      ['titMHcl','titVHcl','titVNaoh1','titMNaoh2','titVNaoh2','titVVin','titDVin'].forEach((id) =>
+        document.getElementById(id).addEventListener('input', calcTitration)
+      );
+      document.getElementById('applyNaohToVinegarBtn').addEventListener('click', () => {
+        if (Number.isFinite(latestMNaoh) && latestMNaoh > 0) {
+          document.getElementById('titMNaoh2').value = Number(latestMNaoh.toPrecision(4));
+          calcTitration();
+          showToast('표준화된 NaOH 농도가 식초 적정에 적용되었습니다.');
+        }
+      });
+
+      // =====================================================
+      // TAB 4: Aspirin Synthesis & TLC
+      // =====================================================
+      function calcAspirin() {
+        const mSal = parseFloat(document.getElementById('aspSalMass').value);
+        const vAnh = parseFloat(document.getElementById('aspAnhVol').value);
+        const mAct = parseFloat(document.getElementById('aspActMass').value);
+        if (mSal > 0 && vAnh > 0 && mAct >= 0) {
+          const nSal = mSal / 138.12;
+          const nAnh = (vAnh * 1.08) / 102.09;
+          const limiting = nSal <= nAnh ? '살리실산' : '무수 아세트산';
+          const theo = Math.min(nSal, nAnh) * 180.16;
+          const yld = (mAct / theo) * 100;
+          document.getElementById('aspTheoOut').textContent = `${limiting} 한계 → ${fmt(theo)} g`;
+          document.getElementById('aspYieldOut').textContent = `${fmt(yld)}%`;
+          document.getElementById('aspDiagOut').textContent = yld > 100
+            ? '주의 (100% 초과): 감압 여과 후 건조 불충분(수분 잔류) 또는 미반응 살리실산·아세트산 혼입 가능성이 높습니다. 재결정 및 충분한 건조가 필요합니다.'
+            : '정상 범위: 여과·세척 과정에서의 아스피린 부분 용해 손실이 반영된 결과입니다.';
+        } else {
+          document.getElementById('aspTheoOut').textContent = '—';
+          document.getElementById('aspYieldOut').textContent = '—';
+        }
+
+        const df = parseFloat(document.getElementById('tlcSolvent').value);
+        const s1 = parseFloat(document.getElementById('tlcSal').value);
+        const s2 = parseFloat(document.getElementById('tlcSyn').value);
+        const s3 = parseFloat(document.getElementById('tlcStd').value);
+        document.getElementById('tlcRfSal').textContent = df > 0 && s1 >= 0 && s1 <= df ? fmt(s1 / df) : '—';
+        document.getElementById('tlcRfSyn').textContent = df > 0 && s2 >= 0 && s2 <= df ? fmt(s2 / df) : '—';
+        document.getElementById('tlcRfStd').textContent = df > 0 && s3 >= 0 && s3 <= df ? fmt(s3 / df) : '—';
+      }
+      ['aspSalMass','aspAnhVol','aspActMass','tlcSolvent','tlcSal','tlcSyn','tlcStd'].forEach((id) =>
+        document.getElementById(id).addEventListener('input', calcAspirin)
+      );
+
+      // =====================================================
+      // TAB 5: Galvanic Cell
+      // =====================================================
+      function calcGalvanic() {
+        const E0 = 1.107;
+        const V = parseFloat(document.getElementById('galV').value);
+        const ImA = parseFloat(document.getElementById('galI').value);
+        const tempC = parseFloat(document.getElementById('galTemp').value);
+        const TK = tempC + 273.15;
+
+        if (V > 0 && ImA > 0 && TK > 0) {
+          const IA = ImA / 1000;
+          const pctErr = (Math.abs(V - E0) / E0) * 100;
+          const R = V / IA;
+          const PmW = V * ImA;
+          const factor = (8.314 * TK) / (2 * 96485);
+          const Q = Math.exp((E0 - V) / factor);
+          document.getElementById('galErrOut').textContent = `${fmt(pctErr)}%`;
+          document.getElementById('galROut').textContent = `${fmt(R)} Ω`;
+          document.getElementById('galPOut').textContent = `${fmt(PmW)} mW`;
+          document.getElementById('galQOut').textContent = fmt(Q);
+        } else {
+          ['galErrOut','galROut','galPOut','galQOut'].forEach((id) => document.getElementById(id).textContent = '—');
+        }
+
+        const zn = parseFloat(document.getElementById('nernstZn').value);
+        const cu = parseFloat(document.getElementById('nernstCu').value);
+        if (zn > 0 && cu > 0 && TK > 0) {
+          const E = E0 - ((8.314 * TK) / (2 * 96485)) * Math.log(zn / cu);
+          document.getElementById('nernstEOut').textContent = `${fmt(E)} V`;
+        } else {
+          document.getElementById('nernstEOut').textContent = '—';
+        }
+      }
+      ['galV','galI','galTemp','nernstZn','nernstCu'].forEach((id) =>
+        document.getElementById(id).addEventListener('input', calcGalvanic)
+      );
+
+      // =====================================================
+      // TAB 6: Common Tools
+      // =====================================================
+      document.querySelectorAll('[data-tool-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-tool-mode]').forEach((b) =>
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false')
+          );
+          document.querySelectorAll('.tool-subpanel').forEach((p) =>
+            p.classList.toggle('hidden', p.id !== 'tool-' + btn.dataset.toolMode)
+          );
+        });
+      });
+
+      function calcCommonSol() {
+        const M = parseFloat(document.getElementById('mConc').value);
+        const V = parseFloat(document.getElementById('mVol').value);
+        const MW = parseFloat(document.getElementById('mMw').value);
+        const P = parseFloat(document.getElementById('mPur').value);
+        document.getElementById('mOut').textContent = (M > 0 && V > 0 && MW > 0 && P > 0 && P <= 100)
+          ? `${fmt((M * (V / 1000) * MW) / (P / 100))} g` : '입력 오류';
+
+        const M1 = parseFloat(document.getElementById('dM1').value);
+        const M2 = parseFloat(document.getElementById('dM2').value);
+        const V2 = parseFloat(document.getElementById('dV2').value);
+        if (M1 > 0 && M2 > 0 && V2 > 0 && M2 <= M1) {
+          const V1 = (M2 * V2) / M1;
+          document.getElementById('dOut').textContent = `${fmt(V1)} mL / ${fmt(V2 - V1)} mL`;
+        } else {
+          document.getElementById('dOut').textContent = M2 > M1 ? '희석 불가 (M₂ > M₁)' : '입력 오류';
+        }
+
+        const w = parseFloat(document.getElementById('wPct').value);
+        const d = parseFloat(document.getElementById('wDen').value);
+        const wmw = parseFloat(document.getElementById('wMw').value);
+        document.getElementById('wOut').textContent = (w > 0 && w <= 100 && d > 0 && wmw > 0)
+          ? `${fmt((10 * w * d) / wmw)} M` : '입력 오류';
+      }
+      ['mConc','mVol','mMw','mPur','dM1','dM2','dV2','wPct','wDen','wMw'].forEach((id) =>
+        document.getElementById(id).addEventListener('input', calcCommonSol)
+      );
+
+      // Unit Converter
+      const UDATA = {
+        pressure: {
+          def: 'atm', val: 1,
+          list: [
+            { id: 'Pa', name: '파스칼', to: (v) => v, fr: (v) => v },
+            { id: 'kPa', name: '킬로파스칼', to: (v) => v * 1e3, fr: (v) => v / 1e3 },
+            { id: 'bar', name: '바', to: (v) => v * 1e5, fr: (v) => v / 1e5 },
+            { id: 'atm', name: '표준 기압', to: (v) => v * 101325, fr: (v) => v / 101325 },
+            { id: 'mmHg', name: 'Torr / mmHg', to: (v) => v * (101325 / 760), fr: (v) => v * (760 / 101325) },
+            { id: 'psi', name: '파운드/인치²', to: (v) => v * 6894.7573, fr: (v) => v / 6894.7573 },
+          ]
+        },
+        temperature: {
+          def: '°C', val: 25, isTemp: true,
+          list: [
+            { id: '°C', name: '섭씨', to: (v) => v + 273.15, fr: (k) => k - 273.15 },
+            { id: 'K', name: '절대온도', to: (v) => v, fr: (k) => k },
+            { id: '°F', name: '화씨', to: (v) => (v - 32) * 5 / 9 + 273.15, fr: (k) => (k - 273.15) * 9 / 5 + 32 },
+            { id: '°R', name: '랭킨', to: (v) => v * 5 / 9, fr: (k) => k * 9 / 5 },
+          ]
+        },
+        flow: {
+          def: 'L/min', val: 10,
+          list: [
+            { id: 'm³/s', name: 'SI 유량', to: (v) => v, fr: (v) => v },
+            { id: 'm³/h', name: '시간당 m³', to: (v) => v / 3600, fr: (v) => v * 3600 },
+            { id: 'L/min', name: '분당 리터', to: (v) => v / 60000, fr: (v) => v * 60000 },
+            { id: 'mL/min', name: '분당 mL', to: (v) => v / 6e7, fr: (v) => v * 6e7 },
+          ]
+        },
+        energy: {
+          def: 'kcal', val: 1,
+          list: [
+            { id: 'J', name: '줄', to: (v) => v, fr: (v) => v },
+            { id: 'kJ', name: '킬로줄', to: (v) => v * 1000, fr: (v) => v / 1000 },
+            { id: 'cal', name: '칼로리', to: (v) => v * 4.184, fr: (v) => v / 4.184 },
+            { id: 'kcal', name: '킬로칼로리', to: (v) => v * 4184, fr: (v) => v / 4184 },
+            { id: 'kWh', name: '킬로와트시', to: (v) => v * 3.6e6, fr: (v) => v / 3.6e6 },
+          ]
+        }
+      };
+      let activeUCat = 'pressure';
+      function loadUCat(cat) {
+        activeUCat = cat;
+        const sel = document.getElementById('uFrom');
+        sel.innerHTML = '';
+        UDATA[cat].list.forEach((u) => {
+          const o = document.createElement('option');
+          o.value = u.id; o.textContent = u.id;
+          sel.appendChild(o);
+        });
+        sel.value = UDATA[cat].def;
+        document.getElementById('uVal').value = UDATA[cat].val;
+        calcUnits();
+      }
+      function calcUnits() {
+        const info = UDATA[activeUCat];
+        const raw = parseFloat(document.getElementById('uVal').value);
+        const fromU = info.list.find((u) => u.id === document.getElementById('uFrom').value);
+        const err = document.getElementById('uErr');
+        const tbody = document.getElementById('uTableBody');
+        if (!Number.isFinite(raw) || !fromU) { tbody.innerHTML = ''; return; }
+        const base = fromU.to(raw);
+        if (info.isTemp && base < 0) {
+          err.textContent = '절대영도(0 K / −273.15 °C) 미만의 불가능한 온도입니다.';
+          err.classList.remove('hidden'); tbody.innerHTML = ''; return;
+        }
+        if (!info.isTemp && raw < 0) {
+          err.textContent = '0 이상의 값을 입력하세요.';
+          err.classList.remove('hidden'); tbody.innerHTML = ''; return;
+        }
+        err.classList.add('hidden');
+        tbody.innerHTML = '';
+        info.list.forEach((u) => {
+          const v = fmt(u.fr(base));
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-teal-50/60 cursor-pointer';
+          tr.innerHTML = `<td class="py-1.5 px-2 font-mono font-bold text-navy-900">${u.id}</td><td class="py-1.5 px-2 text-slate-600">${u.name}</td><td class="py-1.5 px-2 text-right font-mono">${v}</td>`;
+          tr.addEventListener('click', () => copyText(`${v} ${u.id}`));
+          tbody.appendChild(tr);
+        });
+      }
+      document.querySelectorAll('.unit-cat-btn').forEach((b) => b.addEventListener('click', () => {
+        document.querySelectorAll('.unit-cat-btn').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+        loadUCat(b.dataset.ucat);
+      }));
+      document.getElementById('uVal').addEventListener('input', calcUnits);
+      document.getElementById('uFrom').addEventListener('change', calcUnits);
+
+      // Safety checklist
+      const SAFE_ITEMS = [
+        '실험복, 보안경, 니트릴 장갑 등 개인보호구(PPE) 착용 완료',
+        '긴 머리 묶기 및 발등 덮는 신발 착용 확인',
+        '오늘 사용할 모든 시약의 MSDS(위험성·응급처치) 사전 확인',
+        '휘발성·강산·무수 아세트산 등 취급 시 흄 후드 작동 확인',
+        '비상 세안기, 비상 샤워기, 소화기 위치 확인',
+        '산·염기·유기계·중금속(CuSO₄ 등) 폐액통 구분 확인',
+      ];
+      let safeState = {};
+      try { safeState = JSON.parse(localStorage.getItem('chemlab2_safe') || '{}'); } catch (e) {}
+      function renderSafe() {
+        const g = document.getElementById('safeGrid');
+        g.innerHTML = '';
+        let done = 0;
+        SAFE_ITEMS.forEach((txt, i) => {
+          const checked = !!safeState[i];
+          if (checked) done++;
+          const lb = document.createElement('label');
+          lb.className = 'flex items-start gap-2 p-2.5 rounded-xl border cursor-pointer ' + (checked ? 'bg-lab-50 border-lab-600/40' : 'bg-slate-50 border-slate-200');
+          lb.innerHTML = `<input type="checkbox" class="mt-0.5 accent-teal-600" ${checked ? 'checked' : ''} /><span class="${checked ? 'line-through text-slate-400' : 'text-slate-700'}">${txt}</span>`;
+          lb.querySelector('input').addEventListener('change', (e) => {
+            safeState[i] = e.target.checked;
+            try { localStorage.setItem('chemlab2_safe', JSON.stringify(safeState)); } catch (err) {}
+            renderSafe();
+          });
+          g.appendChild(lb);
+        });
+        document.getElementById('safeBar').style.width = `${Math.round((done / SAFE_ITEMS.length) * 100)}%`;
+        document.getElementById('safeBadge').textContent = done === SAFE_ITEMS.length ? '6 / 6 준비 완료' : `${done} / 6 완료`;
+      }
+      document.getElementById('safeResetBtn').addEventListener('click', () => {
+        safeState = {};
+        try { localStorage.removeItem('chemlab2_safe'); } catch (e) {}
+        renderSafe();
+      });
+
+
+
+      function recalcAll() {
+        calcSpecT();
+        calcCalibration();
+        calcKinetics();
+        calcTitration();
+        calcAspirin();
+        calcGalvanic();
+        calcCommonSol();
+        calcUniversal();
+        calcUnits();
+      }
+
+      loadUCat('pressure');
+      renderSop('solution');
+      selectLab('spec');
+      recalcAll();
+      renderSafe();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
